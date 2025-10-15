@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SwiftRide - 3D Bus Booking</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #111, #222, #333);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+    }
+    header h1 {
+      font-size: 1.8rem;
+      color: #00bcd4;
+      letter-spacing: 1px;
+    }
+    nav ul {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+    }
+    nav ul li a {
+      text-decoration: none;
+      color: white;
+      font-weight: 500;
+      transition: 0.3s;
+    }
+    nav ul li a:hover {
+      color: #00bcd4;
+    }
+    main {
+      flex: 1;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+    h2 {
+      font-size: 2rem;
+      color: #00bcd4;
+    }
+    .search-section {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2rem;
+      border-radius: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      width: 80%;
+      max-width: 800px;
+      box-shadow: 0 0 20px rgba(0, 188, 212, 0.2);
+    }
+    .search-section input, .search-section button {
+      padding: 0.8rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+    .search-section input {
+      flex: 1;
+    }
+    .search-section button {
+      background: #00bcd4;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .search-section button:hover {
+      background: #0097a7;
+    }
+    .bus-list {
+      display: grid;
+      gap: 1.5rem;
+      width: 100%;
+      max-width: 1000px;
+    }
+    .bus-card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 1rem 1.5rem;
+      box-shadow: 0 0 15px rgba(0, 188, 212, 0.2);
+      transition: transform 0.3s;
+    }
+    .bus-card:hover {
+      transform: translateY(-5px) scale(1.02);
+    }
+    .bus-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .bus-card-body {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .bus-price {
+      text-align: right;
+    }
+    .book-btn {
+      background: #00bcd4;
+      color: white;
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .book-btn:hover {
+      background: #0097a7;
+    }
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 100;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: #1c1c1c;
+      padding: 2rem;
+      border-radius: 15px;
+      width: 90%;
+      max-width: 600px;
+      box-shadow: 0 0 25px rgba(0, 188, 212, 0.4);
+    }
+    .close {
+      float: right;
+      cursor: pointer;
+      color: #aaa;
+      font-size: 1.5rem;
+    }
+    .close:hover {
+      color: #fff;
+    }
+    .seat-selection {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.5rem;
+      margin: 1.5rem 0;
+    }
+    .seat {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .seat.available {
+      background: #333;
+    }
+    .seat.booked {
+      background: #b71c1c;
+      cursor: not-allowed;
+    }
+    .seat.selected {
+      background: #00bcd4;
+    }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SwiftRide</h1>
+    <nav>
+      <ul>
+        <li><a href="#">Home</a></li>
+        <li><a href="#">Bookings</a></li>
+        <li><a href="#">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Find Your Bus</h2>
+    <form id="searchForm" class="search-section">
+      <input type="text" id="from" placeholder="From" required>
+      <input type="text" id="to" placeholder="To" required>
+      <input type="date" id="date" required>
+      <button type="submit">Search</button>
+    </form>
+    <div id="busList" class="bus-list"></div>
+  </main>
+
+  <!-- Booking Modal -->
+  <div id="bookingModal" class="modal">
+    <div class="modal-content">
+      <span id="closeModal" class="close">&times;</span>
+      <h3 id="modalBusName"></h3>
+      <p id="modalBusTiming"></p>
+      <div id="seatSelection" class="seat-selection"></div>
+      <p>Selected Seats: <span id="selectedSeatsDisplay">None</span></p>
+      <p>Total Price: $<span id="totalPrice">0</span></p>
+      <button id="confirmBooking" class="book-btn">Confirm Booking</button>
+      <button id="cancelBooking" class="book-btn" style="background:#555;">Cancel</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2025 SwiftRide. All rights reserved.</p>
+  </footer>
+
+  <script>
+    // Sample bus data
+    const buses = [
+      { id: 1, name: "Swift Deluxe", type: "AC Sleeper", departure: "08:00 AM", arrival: "02:00 PM", from: "New York", to: "Boston", price: 45, seats: 36, bookedSeats: [4,5,12,13,20,21] },
+      { id: 2, name: "City Express", type: "AC Semi-Sleeper", departure: "10:30 AM", arrival: "05:30 PM", from: "New York", to: "Washington DC", price: 35, seats: 40, bookedSeats: [1,2,15,16,25,26,35,36] },
+      { id: 3, name: "Premium Travels", type: "Non-AC Seater", departure: "07:00 AM", arrival: "12:00 PM", from: "New York", to: "Philadelphia", price: 25, seats: 42, bookedSeats: [3,4,10,11,20,21,30,31,40,41] },
+      { id: 4, name: "Luxury Line", type: "AC Sleeper", departure: "11:00 PM", arrival: "07:00 AM", from: "New York", to: "Chicago", price: 85, seats: 32, bookedSeats: [5,6,12,13,20,21,28,29] }
+    ];
+
+    const busList = document.getElementById('busList');
+    const searchForm = document.getElementById('searchForm');
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      displayBuses(buses);
+    });
+
+    function displayBuses(buses) {
+      busList.innerHTML = '';
+      buses.forEach(bus => {
+        const card = document.createElement('div');
+        card.className = 'bus-card';
+        card.innerHTML = `
+          <div class="bus-card-header">
+            <h3>${bus.name}</h3><span>${bus.type}</span>
+          </div>
+          <div class="bus-card-body">
+            <div><strong>${bus.from}</strong> ➜ <strong>${bus.to}</strong><br>${bus.departure} - ${bus.arrival}</div>
+            <div class="bus-price">
+              <span>$${bus.price}</span><br>
+              <button class="book-btn" data-id="${bus.id}">Book Now</button>
+            </div>
+          </div>
+        `;
+        busList.appendChild(card);
+      });
+
+      document.querySelectorAll('.book-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const busId = parseInt(e.target.getAttribute('data-id'));
+          const bus = buses.find(b => b.id === busId);
+          openBookingModal(bus);
+        });
+      });
+    }
+
+    const bookingModal = document.getElementById('bookingModal');
+    const closeModal = document.getElementById('closeModal');
+    const cancelBooking = document.getElementById('cancelBooking');
+    const modalBusName = document.getElementById('modalBusName');
+    const modalBusTiming = document.getElementById('modalBusTiming');
+    const seatSelection = document.getElementById('seatSelection');
+    const selectedSeatsDisplay = document.getElementById('selectedSeatsDisplay');
+    const totalPrice = document.getElementById('totalPrice');
+    const confirmBooking = document.getElementById('confirmBooking');
+
+    let selectedBus = null;
+    let selectedSeats = [];
+
+    function openBookingModal(bus) {
+      selectedBus = bus;
+      selectedSeats = [];
+      modalBusName.textContent = `${bus.name} (${bus.type})`;
+      modalBusTiming.textContent = `${bus.from} → ${bus.to} | ${bus.departure} - ${bus.arrival}`;
+      seatSelection.innerHTML = '';
+      for (let i = 1; i <= bus.seats; i++) {
+        const seat = document.createElement('div');
+        seat.className = `seat ${bus.bookedSeats.includes(i) ? 'booked' : 'available'}`;
+        seat.textContent = i;
+        seat.dataset.seat = i;
+        if (!bus.bookedSeats.includes(i)) seat.addEventListener('click', toggleSeatSelection);
+        seatSelection.appendChild(seat);
+      }
+      updateSelectionDisplay();
+      bookingModal.style.display = 'flex';
+    }
+
+    function toggleSeatSelection(e) {
+      const seatNum = parseInt(e.target.dataset.seat);
+      const index = selectedSeats.indexOf(seatNum);
+      if (index === -1) {
+        selectedSeats.push(seatNum);
+        e.target.classList.add('selected');
+      } else {
+        selectedSeats.splice(index, 1);
+        e.target.classList.remove('selected');
+      }
+      updateSelectionDisplay();
+    }
+
+    function updateSelectionDisplay() {
+      selectedSeatsDisplay.textContent = selectedSeats.length ? selectedSeats.join(', ') : 'None';
+      totalPrice.textContent = selectedSeats.length * selectedBus.price;
+    }
+
+    closeModal.onclick = () => bookingModal.style.display = 'none';
+    cancelBooking.onclick = () => bookingModal.style.display = 'none';
+    window.onclick = e => { if (e.target === bookingModal) bookingModal.style.display = 'none'; }
+
+    confirmBooking.addEventListener('click', () => {
+      if (!selectedSeats.length) return alert('Please select at least one seat!');
+      alert(`✅ Booking Confirmed!\nBus: ${selectedBus.name}\nSeats: ${selectedSeats.join(', ')}\nTotal: $${selectedSeats.length * selectedBus.price}`);
+      bookingModal.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
